@@ -20,7 +20,7 @@ Supabase (Postgres + Storage)
 
 | Komponen | Host | URL |
 |---|---|---|
-| Web | Vercel | `https://<project>.vercel.app` |
+| Web | Vercel | `https://emcai-dl.vercel.app` |
 | API | Modal | `https://limvardo1--resumeai-api-server.us-east.modal.run` |
 | ML | Modal | `https://limvardo1--resumeai-ml-api.us-east.modal.run` |
 | Data | Supabase | project yang sudah dipakai saat pengembangan |
@@ -87,7 +87,7 @@ SUPABASE_URL=https://ofiwfjwuhszqqszhdjkr.supabase.co
 SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
 ML_SERVICE_URL=https://limvardo1--resumeai-ml-api.us-east.modal.run
-WEB_ORIGIN=https://<project>.vercel.app
+WEB_ORIGIN=https://emcai-dl.vercel.app
 ```
 
 `PORT`, `MAX_FILE_MB`, dan `SUPABASE_BUCKET` sudah diatur di
@@ -122,8 +122,8 @@ Kalau `storage` bukan `supabase`, berarti secret belum terbaca.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key dari `apps/web/.env.local` |
 
 5. **Deploy**.
-6. Supabase → **Authentication → URL Configuration**: **Site URL** = URL Vercel,
-   **Redirect URLs** tambah `https://<project>.vercel.app/**`.
+6. Supabase → **Authentication → URL Configuration**: **Site URL** = URL Vercel
+   (`https://emcai-dl.vercel.app`), **Redirect URLs** tambah `https://emcai-dl.vercel.app/**`.
 
 Catatan: `API_URL` dibaca **saat build** oleh `next.config.mjs`. Kalau URL API
 berubah, ubah env lalu **Redeploy** — bukan sekadar restart.
@@ -137,7 +137,8 @@ berubah, ubah env lalu **Redeploy** — bukan sekadar restart.
 | Metadata model | `/model-info` ML | `selected_variant: centroid`, `temperature: 0.035`, 62 role prototipe |
 | API hidup | `/api/livez` | `{"status":"ok"}` |
 | API + Supabase | `/api/health` | `storage: supabase`, `ml.status: ok` |
-| Web | URL Vercel | halaman unggah tampil |
+| Web | `https://emcai-dl.vercel.app` | beranda dan `/about-model` menampilkan SBERT |
+| Proxy web → API | `/api/health`, `/api/model` | `ml.status: ok`, metadata SBERT |
 | Alur penuh | login → unggah `samples/cv_data_analyst.docx` | skor 0–100 + rekomendasi |
 | Riwayat | dashboard | CV muncul dan bisa dihapus |
 | Supabase | tabel `resumes` | baris baru bertambah |
