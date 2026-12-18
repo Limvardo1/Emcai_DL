@@ -185,7 +185,7 @@ export default function ResultPage() {
               3 Profesi yang Paling Cocok
             </h3>
             <span className="text-[11px] text-slate-400">
-              Skor relatif — gabungan probabilitas model dan skill yang terdeteksi
+              Skor relatif - gabungan cosine prototipe profesi dan skill yang terdeteksi
             </span>
           </div>
           <div className="mt-4">
@@ -240,7 +240,7 @@ export default function ResultPage() {
           <section className="card p-6">
             <h3 className="text-sm font-semibold text-slate-900">Kecocokan bidang</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Diagregasi dari probabilitas 24 kelas model.
+              Diagregasi dari softmax(cosine / τ) 24 kelas model.
             </p>
             <div className="mt-4">
               <CareerMatchList matches={analysis.career_matches || []} />
@@ -278,7 +278,7 @@ export default function ResultPage() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Top-5 kelas MLP
+                  Top-5 kelas (SBERT)
                 </p>
                 <ul className="mt-2 space-y-1 text-sm text-slate-700">
                   {(analysis.raw_predictions || []).map((item) => (

@@ -1,0 +1,295 @@
+{
+  "model_version": "sbert-minilm-l6-v2-cosine",
+  "trained_at_utc": "2026-12-18T15:15:39.735552+00:00",
+  "dataset": {
+    "source": "kaggle:snehaanbhawal/resume-dataset",
+    "sha256": "816a7cd985a9a41e3ce8d1e83cb7e1beb1e854a89c1cf1fd0d75494faaa0559d",
+    "raw_rows": 2484,
+    "rows_after_cleaning": 2481,
+    "n_classes": 24,
+    "class_counts": {
+      "INFORMATION-TECHNOLOGY": 120,
+      "BUSINESS-DEVELOPMENT": 119,
+      "ADVOCATE": 118,
+      "CHEF": 118,
+      "ENGINEERING": 118,
+      "ACCOUNTANT": 118,
+      "FINANCE": 117,
+      "FITNESS": 117,
+      "SALES": 116,
+      "AVIATION": 116,
+      "BANKING": 115,
+      "HEALTHCARE": 115,
+      "CONSULTANT": 115,
+      "CONSTRUCTION": 112,
+      "PUBLIC-RELATIONS": 111,
+      "HR": 110,
+      "DESIGNER": 107,
+      "ARTS": 103,
+      "TEACHER": 102,
+      "APPAREL": 97,
+      "DIGITAL-MEDIA": 96,
+      "AGRICULTURE": 63,
+      "AUTOMOBILE": 36,
+      "BPO": 22
+    },
+    "imbalance_ratio": 5.454545454545454
+  },
+  "split": {
+    "strategy": "reuse latih_model/artifacts/split_manifest.csv (StratifiedGroupKFold(5) + near-duplicate groups)",
+    "train_rows": 1487,
+    "val_rows": 497,
+    "test_rows": 497,
+    "train_groups": 1482,
+    "val_groups": 493,
+    "test_groups": 494
+  },
+  "embedding_model": {
+    "framework": "sentence-transformers (PyTorch CPU) untuk riset; ONNX Runtime untuk layanan",
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "architecture": "MiniLM-L6 (6 layer Transformer encoder), mean pooling, L2 normalization",
+    "embedding_dim": 384,
+    "parameters": 22713216,
+    "max_seq_length": 256,
+    "truncation": "right (token > 256 dipotong)",
+    "normalization": "L2"
+  },
+  "prototypes": {
+    "zero_shot": {
+      "n": 24,
+      "source": "24 deskripsi pekerjaan berbahasa Inggris (ditulis manual, tanpa label train)"
+    },
+    "centroid": {
+      "n": 24,
+      "source": "rata-rata embedding CV train+validasi per kelas, dinormalisasi L2",
+      "tuning_prototype": "centroid_train (train saja) untuk memilih tau & varian di validasi"
+    },
+    "roles": {
+      "n": 62,
+      "source": "deskripsi jabatan dari FAMILY_ROLES + ROLE_SKILLS (taxonomy.py)"
+    }
+  },
+  "temperature": {
+    "zero_shot": 0.07,
+    "centroid": 0.035,
+    "selected_by": "log-loss minimum pada data validasi",
+    "tau_table_zero_shot": [
+      {
+        "tau": 0.02,
+        "val_nll": 3.2729296684265137,
+        "val_mean_confidence": 0.850558340549469
+      },
+      {
+        "tau": 0.03,
+        "val_nll": 2.364246129989624,
+        "val_mean_confidence": 0.7724763751029968
+      },
+      {
+        "tau": 0.04,
+        "val_nll": 1.981954574584961,
+        "val_mean_confidence": 0.6932589411735535
+      },
+      {
+        "tau": 0.05,
+        "val_nll": 1.813731074333191,
+        "val_mean_confidence": 0.6160419583320618
+      },
+      {
+        "tau": 0.06,
+        "val_nll": 1.7513686418533325,
+        "val_mean_confidence": 0.5438691973686218
+      },
+      {
+        "tau": 0.07,
+        "val_nll": 1.7459861040115356,
+        "val_mean_confidence": 0.47868457436561584
+      },
+      {
+        "tau": 0.08,
+        "val_nll": 1.7720333337783813,
+        "val_mean_confidence": 0.42130038142204285
+      },
+      {
+        "tau": 0.1,
+        "val_nll": 1.8665456771850586,
+        "val_mean_confidence": 0.32942208647727966
+      },
+      {
+        "tau": 0.12,
+        "val_nll": 1.976649284362793,
+        "val_mean_confidence": 0.26361504197120667
+      },
+      {
+        "tau": 0.15,
+        "val_nll": 2.130725860595703,
+        "val_mean_confidence": 0.1992758810520172
+      },
+      {
+        "tau": 0.2,
+        "val_nll": 2.3309731483459473,
+        "val_mean_confidence": 0.14230068027973175
+      }
+    ],
+    "tau_table_centroid": [
+      {
+        "tau": 0.015,
+        "val_nll": 1.8008792400360107,
+        "val_mean_confidence": 0.872874915599823
+      },
+      {
+        "tau": 0.02,
+        "val_nll": 1.4612245559692383,
+        "val_mean_confidence": 0.8258396983146667
+      },
+      {
+        "tau": 0.025,
+        "val_nll": 1.291724443435669,
+        "val_mean_confidence": 0.7768709659576416
+      },
+      {
+        "tau": 0.03,
+        "val_nll": 1.20979642868042,
+        "val_mean_confidence": 0.7266903519630432
+      },
+      {
+        "tau": 0.035,
+        "val_nll": 1.1791120767593384,
+        "val_mean_confidence": 0.6762961745262146
+      },
+      {
+        "tau": 0.04,
+        "val_nll": 1.1806007623672485,
+        "val_mean_confidence": 0.6268059015274048
+      },
+      {
+        "tau": 0.05,
+        "val_nll": 1.238893747329712,
+        "val_mean_confidence": 0.5343225002288818
+      },
+      {
+        "tau": 0.06,
+        "val_nll": 1.3334307670593262,
+        "val_mean_confidence": 0.4542429745197296
+      },
+      {
+        "tau": 0.07,
+        "val_nll": 1.4402858018875122,
+        "val_mean_confidence": 0.3877623379230499
+      },
+      {
+        "tau": 0.1,
+        "val_nll": 1.745737910270691,
+        "val_mean_confidence": 0.25517046451568604
+      }
+    ]
+  },
+  "selected_variant": "centroid",
+  "validation": {
+    "sbert_zero_shot": {
+      "accuracy": 0.5674044265593562,
+      "top3_accuracy": 0.7424547283702213,
+      "precision_macro": 0.6199473397855657,
+      "recall_macro": 0.5365641906402776,
+      "f1_macro": 0.5270850436334994,
+      "f1_weighted": 0.5551435359875678,
+      "ece_10bin": 0.0887198644264843,
+      "mean_confidence": 0.47868457436561584
+    },
+    "sbert_centroid": {
+      "accuracy": 0.7022132796780685,
+      "top3_accuracy": 0.8571428571428571,
+      "precision_macro": 0.6935352750899814,
+      "recall_macro": 0.6772688965623748,
+      "f1_macro": 0.6703600384853248,
+      "f1_weighted": 0.6929803725834228,
+      "ece_10bin": 0.048395372702322234,
+      "mean_confidence": 0.6762961745262146
+    }
+  },
+  "test_sealed": {
+    "mlp_v2": {
+      "accuracy": 0.6680080482897385,
+      "top3_accuracy": 0.8772635814889336,
+      "precision_macro": 0.6308708720763222,
+      "recall_macro": 0.6198959852511531,
+      "f1_macro": 0.6153588538946013,
+      "f1_weighted": 0.6585548528229791,
+      "ece_10bin": 0.05857921476647443,
+      "mean_confidence": 0.676224758318235
+    },
+    "sbert_zero_shot": {
+      "accuracy": 0.5231388329979879,
+      "top3_accuracy": 0.7263581488933601,
+      "precision_macro": 0.5765708165555176,
+      "recall_macro": 0.4871135561510275,
+      "f1_macro": 0.4823701649025626,
+      "f1_weighted": 0.5113887863819372,
+      "ece_10bin": 0.051281777845781806,
+      "mean_confidence": 0.4767172336578369
+    },
+    "sbert_centroid": {
+      "accuracy": 0.682092555331992,
+      "top3_accuracy": 0.8450704225352113,
+      "precision_macro": 0.6504131765700405,
+      "recall_macro": 0.6418382991771626,
+      "f1_macro": 0.6326797535691753,
+      "f1_weighted": 0.6738132488554095,
+      "ece_10bin": 0.062490994931466634,
+      "mean_confidence": 0.67704838514328
+    }
+  },
+  "mlp_reference_artifact": {
+    "accuracy": 0.6680080482897385,
+    "top3_accuracy": 0.8772635814889336,
+    "f1_macro": 0.6153588538946013,
+    "ece_10bin": 0.05857921476647443
+  },
+  "latency_ms": {
+    "mlp_v2_single_cpu": 2.7604150000115624,
+    "sbert_pytorch_single_cpu": 53.78435000002355,
+    "sbert_onnx_single_cpu": 45.85763000000043,
+    "cosine_scoring": 0.0043355000070732785,
+    "measured_on_docs": 40
+  },
+  "model_size_mb": {
+    "mlp_bundle_pkl": 59.444263,
+    "sbert_pytorch_safetensors": 90.868376,
+    "sbert_onnx": 90.405214
+  },
+  "parameters": {
+    "mlp_v2": 2566424,
+    "sbert_minilm_l6_v2": 22713216
+  },
+  "onnx_parity": {
+    "available": true,
+    "probe_docs": 32,
+    "min_cosine_vs_sentence_transformers": 0.9999999403953552,
+    "max_abs_cosine_error": 1.1920928955078125e-07,
+    "top1_agreement": 32,
+    "onnx_single_ms_pytorch_scoring": 45.85763000000043
+  },
+  "qualitative_counts": {
+    "both_correct": 283,
+    "sbert_only": 56,
+    "mlp_only": 49,
+    "both_wrong": 109
+  },
+  "runtime_seconds": {
+    "sbert_load": 1.2049269676208496,
+    "embed_all_cv": 87.1692955493927,
+    "embed_job_descriptions": 0.19547104835510254
+  },
+  "environment": {
+    "python": "3.11.5",
+    "torch": "2.16.0+cpu",
+    "sentence_transformers": "6.3.0",
+    "transformers": "5.27.1",
+    "tokenizers": "0.23.3",
+    "onnxruntime": "1.31.1",
+    "scikit_learn": "1.6.1",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "seed": 42
+  }
+}

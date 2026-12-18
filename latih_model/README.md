@@ -1,11 +1,51 @@
-# Latih Model — ResumeAI MLP v2
+# Latih Model — ResumeAI
 
-Folder ini berisi proses training ulang classifier CV ResumeAI. Model v2 sudah
-dipromosikan ke aplikasi (`services/ml/model/resume_analyzer_mlp.pkl`). Model v1
-tidak lagi disimpan di dalam folder proyek; arsipnya dipindahkan ke penyimpanan
-eksternal agar repositori tetap ringan.
+Model yang aktif di layanan adalah **Sentence-BERT `all-MiniLM-L6-v2` + cosine
+similarity** (`sbert-minilm-l6-v2-cosine`). Notebook pelatihan/evaluasinya adalah
+`Latih_SBERT.ipynb`; prototipe kelas/role dan metadata dipromosikan ke
+`services/ml/model/`, sedangkan backbone ONNX diunduh lewat
+`services/ml/scripts/download_sbert.py` (tidak disimpan di git).
 
-## Isi folder
+## Sentence-BERT (model aktif)
+
+| Path | Keterangan |
+|---|---|
+| `Latih_SBERT.ipynb` | Notebook embedding, evaluasi tiga skenario, visualisasi, dan model card (17 sel kode, 0 error) |
+| `artifacts_sbert/final_metrics.json` | Metrik validasi/test, latensi, paritas ONNX, lingkungan, hash dataset |
+| `artifacts_sbert/model_comparison.csv` | MLP v2 vs SBERT zero-shot vs SBERT centroid pada test set |
+| `artifacts_sbert/per_class_metrics_sbert.csv` | Precision, recall, F1, support per kelas |
+| `artifacts_sbert/predictions_test.csv` | Prediksi, confidence, cosine top-1, margin per CV test |
+| `artifacts_sbert/qualitative_examples.csv` | Cuplikan CV untuk analisis benar/salah kualitatif |
+| `artifacts_sbert/*.png` | Tujuh gambar (metrik, arsitektur, delta F1, dua confusion matrix, cosine, reliability) |
+| `model/sbert_prototypes.npz` | Prototipe zero-shot, centroid, role, τ, prediksi test |
+| `model/sbert_meta.json` | Metadata untuk endpoint `/model-info` layanan |
+| `model/MODEL_CARD_SBERT.md` | Ringkasan model, metrik, dan keterbatasan |
+
+Hasil test sealed (497 CV, split sama dengan baseline): SBERT centroid akurasi
+top-1 **0,6821**, F1 macro **0,6327** (MLP v2: 0,6680 dan 0,6154). SBERT
+zero-shot 0,5231. Varian centroid (τ = 0,035) dipilih lewat validasi; detail
+lengkap ada di `MODEL_CARD_SBERT.md` dan `Laporan/Perbandingan_MLP_vs_SBERT.docx`.
+
+```powershell
+# rebuild artefak SBERT (butuh torch, sentence-transformers, onnxruntime, tokenizers di venv)
+.\services\ml\.venv\Scripts\jupyter-nbconvert.exe --to notebook --execute --inplace `
+  --ExecutePreprocessor.kernel_name=resumeai-ml --ExecutePreprocessor.timeout=3600 `
+  "latih_model\Latih_SBERT.ipynb"
+
+# promosi prototipe + metadata ke layanan
+Copy-Item "latih_model\model\sbert_prototypes.npz" "services\ml\model\sbert_prototypes.npz" -Force
+Copy-Item "latih_model\model\sbert_meta.json"      "services\ml\model\sbert_meta.json" -Force
+cd services/ml
+.venv\Scripts\python.exe -m scripts.download_sbert
+```
+
+## Baseline MLP v2 (arsip perbandingan)
+
+Model MLP v2 (`mlp-tfidf-256-v2`) tidak lagi dipakai layanan, tetapi berkas dan
+notebooknya dipertahankan sebagai baseline. Model v1 tidak disimpan di folder
+proyek; arsipnya dipindahkan ke penyimpanan eksternal agar repositori tetap ringan.
+
+### Isi folder (baseline)
 
 | Path | Keterangan |
 |---|---|
@@ -77,9 +117,11 @@ Copy-Item "latih_model\model\resume_analyzer_mlp_v2.pkl" `
           "services\ml\model\resume_analyzer_mlp.pkl"
 ```
 
-`MODEL_VERSION` di `services/ml/src/config.py` sudah menjadi `mlp-tfidf-256-v2`.
+Saat ini `MODEL_VERSION` di `services/ml/src/config.py` adalah
+`sbert-minilm-l6-v2-cosine`; mengembalikan baseline MLP memerlukan perubahan kode
+`model_loader.py`/`config.py`, bukan sekadar menyalin `.pkl`.
 
-### Rollback ke model lama
+### Rollback ke model lama (arsip historis)
 
 Model v1 tidak lagi berada di dalam folder proyek. Salin berkas arsip
 `resume_analyzer_mlp_v1.pkl` dari lokasi penyimpanan eksternal ke:

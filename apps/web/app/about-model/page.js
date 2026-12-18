@@ -31,27 +31,13 @@ const FAMILY_OF = {
   TEACHER: 'Education',
 };
 
-function Sparkline({ values = [] }) {
-  if (values.length < 2) return null;
-  const width = 320;
-  const height = 72;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const points = values
-    .map((value, index) => {
-      const x = (index / (values.length - 1)) * width;
-      const y = height - ((value - min) / span) * (height - 8) - 4;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
+const VARIANT_LABELS = {
+  mlp_v2: 'MLP v2 (TF-IDF + MLP)',
+  sbert_zero_shot: 'SBERT zero-shot (deskripsi pekerjaan)',
+  sbert_centroid: 'SBERT centroid (embedding CV latih)',
+};
 
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full" preserveAspectRatio="none">
-      <polyline points={points} fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
+const VARIANT_ORDER = ['mlp_v2', 'sbert_zero_shot', 'sbert_centroid'];
 
 function MetricCard({ label, value, hint }) {
   return (
@@ -64,9 +50,9 @@ function MetricCard({ label, value, hint }) {
 }
 
 const RUBRIC = [
-  ['Keyakinan model', '25', 'Probabilitas tertinggi MLP, diskalakan dari rentang 0.15–1.0', 'MLP'],
+  ['Keyakinan model', '25', 'Softmax(cosine / τ) tertinggi, diskalakan dari rentang 0.15–1.0', 'SBERT'],
   ['Kecocokan skill', '25', 'Skill CV yang beririsan dengan 8 skill kunci role terdeteksi', 'Kamus skill'],
-  ['Keyword ATS', '20', 'Rasio kata CV yang ada di vocabulary TF-IDF', 'TF-IDF'],
+  ['Keyword ATS', '20', 'Rasio kata CV yang dikenali utuh oleh tokenizer WordPiece MiniLM', 'Tokenizer'],
   ['Kelengkapan bagian', '15', 'Contact, Summary, Experience, Education, Skills (3 poin masing-masing)', 'Regex'],
   ['Kualitas tulisan', '15', 'Action verb (5) + bullet poin (5) + panjang 250–900 kata (5)', 'Regex'],
 ];
@@ -83,7 +69,16 @@ export default function AboutModelPage() {
   }, []);
 
   const metrics = info?.metrics || {};
+  const variants = info?.metrics_by_variant || {};
   const percent = (value) => (typeof value === 'number' ? `${(value * 100).toFixed(1)}%` : '—');
+  const number = (value, digits = 0) =>
+    typeof value === 'number' ? value.toLocaleString('id-ID', { maximumFractionDigits: digits }) : '—';
+  const variantLabel =
+    info?.selected_variant === 'zero_shot'
+      ? 'Zero-shot (deskripsi pekerjaan)'
+      : info?.selected_variant === 'centroid'
+        ? 'Centroid (rata-rata embedding CV latih)'
+        : '—';
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -110,9 +105,11 @@ export default function AboutModelPage() {
             Tentang model
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600">
-            ResumeAI memakai satu jaringan saraf <strong>Multi-Layer Perceptron</strong> di atas
-            fitur <strong>TF-IDF</strong>. Tidak ada LLM, tidak ada API pihak ketiga — seluruh
-            prediksi berjalan lokal dan deterministik.
+            ResumeAI memakai <strong>Sentence-BERT pretrained</strong>{' '}
+            <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">all-MiniLM-L6-v2</code> untuk
+            mengubah CV dan deskripsi pekerjaan menjadi vektor 384 dimensi, lalu memeringkat
+            kecocokan bidang dengan <strong>cosine similarity</strong>. Tidak ada LLM, tidak ada API
+            pihak ketiga — seluruh prediksi berjalan lokal dan deterministik.
           </p>
         </div>
 
@@ -135,13 +132,14 @@ export default function AboutModelPage() {
           <h2 className="text-sm font-semibold text-slate-900">Arsitektur</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {[
-              ['Input', 'Teks CV (bahasa Inggris)'],
-              ['Fitur', `TF-IDF · ${info?.vocabulary_size?.toLocaleString('id-ID') ?? '—'} term`],
+              ['Input', 'Teks CV (bahasa Inggris), maks. 256 token WordPiece'],
               [
-                'MLP',
-                info?.hidden_layer_sizes?.length
-                  ? `hidden ${info.hidden_layer_sizes.join(' → ')} · ${info.activation ?? 'relu'}`
-                  : '—',
+                'Embedding',
+                `MiniLM-L6-v2 · ${info?.embedding_dim ?? '—'}-d · mean pooling + L2`,
+              ],
+              [
+                'Peringkat',
+                `Cosine similarity ke 24 prototipe · softmax(cos / τ = ${info?.temperature ?? '—'})`,
               ],
             ].map(([label, value], index) => (
               <div key={label} className="relative rounded-xl border border-slate-200 bg-slate-50/60 p-4">
@@ -151,38 +149,80 @@ export default function AboutModelPage() {
                 <p className="mt-1 text-sm text-slate-700">{value}</p>
               </div>
             ))}
-          </div>          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <dl className="space-y-1.5 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Backbone</dt>
+                <dd className="text-right font-medium text-slate-800">{info?.backbone ?? '—'}</dd>
+              </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-slate-500">Kelas output</dt>
                 <dd className="font-medium text-slate-800">{info?.n_classes ?? '—'}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Solver</dt>
-                <dd className="text-slate-800">{info?.solver ?? '—'}</dd>
+                <dt className="text-slate-500">Varian prototipe</dt>
+                <dd className="text-right text-slate-800">{variantLabel}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Alpha (L2)</dt>
-                <dd className="tabular-nums text-slate-800">{info?.alpha ?? '—'}</dd>
+                <dt className="text-slate-500">Prototipe role (job match)</dt>
+                <dd className="tabular-nums text-slate-800">{info?.role_prototypes ?? '—'}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Learning rate awal</dt>
-                <dd className="tabular-nums text-slate-800">{info?.learning_rate_init ?? '—'}</dd>
+                <dt className="text-slate-500">Parameter backbone</dt>
+                <dd className="tabular-nums text-slate-800">{number(info?.parameters)}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-slate-500">Epoch terlatih</dt>
-                <dd className="tabular-nums text-slate-800">{info?.n_iter ?? '—'}</dd>
+                <dt className="text-slate-500">Runtime</dt>
+                <dd className="text-slate-800">{info?.runtime ?? 'ONNX Runtime'}</dd>
               </div>
             </dl>
-            <div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 text-sm leading-relaxed text-slate-600">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Kurva loss training
+                Cara kerja singkat
               </p>
-              <Sparkline values={info?.loss_curve || []} />
-              <p className="text-xs text-slate-500">
-                Loss menurun konsisten; tidak ada divergensi.
-              </p>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-4">
+                <li>CV di-tokenisasi WordPiece lalu dilewatkan ke Transformer MiniLM 6 layer.</li>
+                <li>Vektor 384-d dihasilkan lewat mean pooling dan normalisasi L2.</li>
+                <li>Cosine similarity terhadap prototipe tiap kelas dihitung, diubah ke softmax bersuhu τ.</li>
+                <li>Tiga profesi teratas dipilih dari cosine terhadap deskripsi jabatan + kecocokan skill.</li>
+              </ol>
             </div>
+          </div>
+        </section>
+
+        <section className="card p-6">
+          <h2 className="text-sm font-semibold text-slate-900">Perbandingan pada test set yang sama</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Split test 497 CV yang sama dengan baseline MLP v2 (tidak pernah dipakai memilih prototipe
+            maupun suhu τ).
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Model</th>
+                  <th className="px-3 py-2 font-medium">Accuracy</th>
+                  <th className="px-3 py-2 font-medium">Top-3</th>
+                  <th className="px-3 py-2 font-medium">F1 macro</th>
+                  <th className="px-3 py-2 font-medium">F1 weighted</th>
+                  <th className="px-3 py-2 font-medium">ECE</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {VARIANT_ORDER.filter((key) => variants[key]).map((key) => (
+                  <tr key={key} className={key === 'sbert_centroid' ? 'bg-brand-50/40' : ''}>
+                    <td className="px-3 py-2 font-medium text-slate-800">{VARIANT_LABELS[key]}</td>
+                    <td className="px-3 py-2 tabular-nums text-slate-700">{percent(variants[key].accuracy)}</td>
+                    <td className="px-3 py-2 tabular-nums text-slate-700">{percent(variants[key].top3_accuracy)}</td>
+                    <td className="px-3 py-2 tabular-nums text-slate-700">{percent(variants[key].f1_macro)}</td>
+                    <td className="px-3 py-2 tabular-nums text-slate-700">{percent(variants[key].f1_weighted)}</td>
+                    <td className="px-3 py-2 tabular-nums text-slate-700">{percent(variants[key].ece_10bin)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
 
@@ -238,13 +278,17 @@ export default function AboutModelPage() {
           <h2 className="text-sm font-semibold text-amber-900">Batasan yang jujur</h2>
           <ul className="mt-3 space-y-2 text-sm leading-relaxed text-amber-800">
             <li>
-              Model dilatih pada 2.481 CV berbahasa Inggris dengan 24 kategori. Akurasi top-1
-              {` ${percent(metrics.accuracy)}`} berarti sekitar 1 dari 3 prediksi peringkat pertama
-              bisa keliru — karena itu sistem menampilkan top-3 dan skor kemiripan.
+              Model dievaluasi pada 2.481 CV berbahasa Inggris dengan 24 kategori. Akurasi top-1
+              {` ${percent(metrics.accuracy)}`} berarti masih ada prediksi peringkat pertama yang
+              keliru — karena itu sistem menampilkan top-3 dan skor kemiripan.
             </li>
             <li>
-              CV berbahasa Indonesia ditolak. Kata-kata Indonesia tidak ada di vocabulary TF-IDF,
-              sehingga prediksi akan acak.
+              Token di atas 256 dipotong dari kanan, jadi bagian CV yang sangat panjang tidak
+              terbaca model.
+            </li>
+            <li>
+              CV berbahasa Indonesia ditolak gate validasi (penanda bahasa Indonesia &gt; 5%).
+              Model hanya dirancang untuk CV berbahasa Inggris.
             </li>
             <li>
               Kelas <em>ENGINEERING</em> pada dataset menyerap banyak CV software engineer. Lapisan
@@ -252,8 +296,12 @@ export default function AboutModelPage() {
               ditampilkan untuk transparansi.
             </li>
             <li>
-              Probabilitas softmax tidak dikalibrasi, jadi angka kecocokan dibaca sebagai skor
-              kemiripan relatif, bukan peluang kebenaran.
+              Softmax(cos / τ) adalah pseudo-probabilitas dari cosine similarity, bukan peluang
+              statistik penuh; angka kecocokan dibaca sebagai skor kemiripan relatif.
+            </li>
+            <li>
+              Varian zero-shot (deskripsi pekerjaan tanpa label latih) lebih rendah akurasinya
+              daripada varian centroid yang dipakai layanan.
             </li>
           </ul>
         </section>

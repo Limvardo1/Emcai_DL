@@ -1,7 +1,7 @@
 """Rubrik skor CV 0-100.
 
 Skor ini deterministik dan dapat dijelaskan, bukan output jaringan saraf.
-Komponen confidence memakai probabilitas MLP; sisanya heuristik terukur.
+Komponen confidence memakai softmax(cosine / tau) SBERT; sisanya heuristik terukur.
 """
 from __future__ import annotations
 

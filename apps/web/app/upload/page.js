@@ -45,7 +45,7 @@ export default function UploadPage() {
   }
 
   return (
-    <AppShell title="Unggah CV" subtitle="Analisis CV berbahasa Inggris dengan model MLP">
+    <AppShell title="Unggah CV" subtitle="Analisis CV berbahasa Inggris dengan Sentence-BERT">
       <div className="mx-auto max-w-3xl space-y-6">
         <section className="card p-6">
           <h2 className="text-sm font-semibold text-slate-900">Persyaratan CV</h2>
@@ -115,7 +115,7 @@ export default function UploadPage() {
 
           {loading && (
             <div className="space-y-2 rounded-xl bg-slate-50 p-4">
-              {['Mengekstrak teks CV', 'Memvalidasi kualitas input', 'Menjalankan model MLP', 'Menyusun rekomendasi'].map(
+              {['Mengekstrak teks CV', 'Memvalidasi kualitas input', 'Menjalankan embedding SBERT', 'Menyusun rekomendasi'].map(
                 (step, index) => (
                   <div key={step} className="flex items-center gap-2 text-xs text-slate-600">
                     <span

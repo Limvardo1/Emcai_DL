@@ -1,4 +1,4 @@
-"""Orkestrasi analisis CV: validasi -> prediksi -> taksonomi -> skor -> feedback."""
+"""Orkestrasi analisis CV: validasi -> embedding SBERT -> cosine -> skor -> feedback."""
 from __future__ import annotations
 
 from . import config
@@ -18,8 +18,9 @@ from .taxonomy import (
 )
 from .validate import ValidationResult, validate
 
-# Bobot rekomendasi profesi: sinyal model dominan, kecocokan skill menajamkan.
-FAMILY_SHARE_WEIGHT = 0.65
+# Bobot rekomendasi profesi: cosine SBERT terhadap deskripsi jabatan dominan,
+# kecocokan skill menajamkan urutan antar-jabatan.
+ROLE_COSINE_WEIGHT = 0.65
 ROLE_SKILL_WEIGHT = 0.35
 MAX_JOB_MATCHES = 3
 MAX_JOBS_PER_FAMILY = 2
@@ -48,8 +49,17 @@ def _should_override(base: str, target: str, confidence: float, skills: set[str]
     return hits >= 4
 
 
-def _job_candidates(family_scores: dict[str, float], skills: set[str]) -> list[dict]:
-    """Bangun kandidat jabatan dengan skor gabungan probabilitas keluarga + skill."""
+def _job_candidates(
+    family_scores: dict[str, float],
+    skills: set[str],
+    role_sims: dict[str, float] | None = None,
+) -> list[dict]:
+    """Bangun kandidat jabatan dari cosine prototipe role + kecocokan skill.
+
+    Cosine similarity CV terhadap deskripsi jabatan (prototipe role SBERT)
+    menjadi sinyal utama. Bila ``role_sims`` tidak tersedia (mis. pemanggilan
+    lama), porsi probabilitas keluarga dipakai sebagai sinyal pengganti.
+    """
     total = sum(family_scores.values()) or 1.0
     candidates: list[dict] = []
     for family_key, value in family_scores.items():
@@ -59,12 +69,13 @@ def _job_candidates(family_scores: dict[str, float], skills: set[str]) -> list[d
             key_skills = role_key_skills(role, family_key)
             matched = [s for s in key_skills if s in skills]
             fit = len(matched) / len(key_skills) if key_skills else 0.0
+            cosine = max(0.0, float(role_sims.get(role, 0.0))) if role_sims else share
             candidates.append(
                 {
                     "role": role,
                     "family_key": family_key,
                     "family_label": FAMILIES[family_key]["label"],
-                    "score": FAMILY_SHARE_WEIGHT * share + ROLE_SKILL_WEIGHT * fit,
+                    "score": ROLE_COSINE_WEIGHT * cosine + ROLE_SKILL_WEIGHT * fit,
                     "matched_skills": matched,
                     "missing_skills": [s for s in key_skills if s not in skills],
                 }
@@ -87,14 +98,17 @@ def rank_job_matches(
     skills: set[str],
     family_key: str,
     preferred_role: str = "",
+    role_sims: dict[str, float] | None = None,
 ) -> list[dict]:
     """Tiga profesi paling cocok.
 
     Peringkat 1 selalu dari keluarga terpilih agar konsisten dengan
     ``predicted.family_label``; peringkat berikutnya boleh lintas keluarga,
-    maksimal dua profesi dari keluarga yang sama.
+    maksimal dua profesi dari keluarga yang sama. Skor kandidat memakai
+    cosine similarity CV ↔ deskripsi role (``role_sims``) ditambah kecocokan
+    skill, bukan sekadar probabilitas keluarga.
     """
-    candidates = _job_candidates(family_scores, skills)
+    candidates = _job_candidates(family_scores, skills, role_sims)
     if not candidates:
         return []
 
@@ -151,12 +165,14 @@ def rank_job_matches(
         used.add(replacement["role"])
         picked[index] = replacement
 
-    # Persentase relatif terhadap peringkat 1, yang memakai probabilitas
-    # keluarganya sendiri (bukan angka karangan). Profesi kedua dari bidang
-    # yang sama diberi diskon kecil: sinyal keluarganya identik, jadi tanpa
-    # ini dua profesi bisa tampil sama-sama 100%.
+    # Persentase kecocokan: relatif terhadap peringkat 1 dikali skor
+    # gabungan peringkat 1 (0–1). Profesi kedua dari bidang yang sama diberi
+    # diskon kecil agar dua profesi tidak tampil sama-sama 100%.
     base = picked[0]["score"] or 1.0
-    top_share = family_scores.get(picked[0]["family_key"], 0.0)
+    if role_sims is not None:
+        top_share = max(0.0, min(1.0, picked[0]["score"]))
+    else:
+        top_share = family_scores.get(picked[0]["family_key"], 0.0)
     seen_family: dict[str, int] = {}
     for item in picked:
         family_rank = seen_family.get(item["family_key"], 0)
@@ -176,12 +192,14 @@ def analyze_text(text: str) -> dict:
     if not result.valid:
         raise ValidationFailed(result)
 
-    ranked = bundle.ranked(text)
+    embedding = bundle.embed(text)
+    proba = bundle.predict_proba_from_embedding(embedding)
+    ranked = bundle.ranked_from_proba(proba)
     top = ranked[0]
     confidence = top["probability"]
     base_family = CLASS_TO_FAMILY[top["category"]]
 
-    # Agregasi probabilitas 24 kelas menjadi skor per keluarga karier
+    # Agregasi softmax(cos / tau) 24 kelas menjadi skor per keluarga karier
     family_scores: dict[str, float] = {}
     for item in ranked:
         key = CLASS_TO_FAMILY[item["category"]]
@@ -194,7 +212,13 @@ def analyze_text(text: str) -> dict:
         family_scores[base_family] = max(0.0, family_scores.get(base_family, 0.0) - confidence)
         family_scores[role_family] = family_scores.get(role_family, 0.0) + confidence
 
-    job_matches = rank_job_matches(family_scores, skills, final_family, role)
+    job_matches = rank_job_matches(
+        family_scores,
+        skills,
+        final_family,
+        role,
+        role_sims=bundle.role_similarities(embedding),
+    )
     if job_matches:
         # Peringkat 1 menjadi role resmi agar UI dan skill gap tidak bertentangan.
         role = job_matches[0]["role"]

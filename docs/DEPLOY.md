@@ -12,7 +12,7 @@ Vercel (apps/web, Next.js 15)
 Modal: resumeai-api (Express, Node 22, serverless)
    │  ML_SERVICE_URL
    ▼
-Modal: resumeai-ml (FastAPI + model .pkl, Python 3.11, serverless)
+Modal: resumeai-ml (FastAPI + Sentence-BERT ONNX + cosine, Python 3.11, serverless)
    │
    ▼
 Supabase (Postgres + Storage)
@@ -38,8 +38,10 @@ pindah ke host lain (Render/Leapcell/VPS) tanpa mengubah kode.
 - Akun Modal (login GitHub): `https://modal.com/signup`
 - Akun Vercel
 - Project Supabase dengan `supabase/schema.sql` sudah dijalankan
-- Python 3.11 lokal untuk menjalankan CLI Modal
-- Release `v2.0-model` berisi `resume_analyzer_mlp_v2.pkl` (56,7 MB)
+- Python 3.11 lokal untuk menjalankan CLI Modal (`modal` terpasang di environment tersebut)
+- Checkout repo dengan `services/ml/model/sbert_prototypes.npz` dan `sbert_meta.json` (hasil
+  `latih_model/Latih_SBERT.ipynb`); backbone ONNX + tokenizer (±90 MB) diunduh dari Hugging Face
+  Hub saat build image, jadi mesin deploy perlu akses ke `huggingface.co`
 
 ```powershell
 python -m pip install modal
@@ -54,14 +56,19 @@ Dari root repo:
 python -m modal deploy deploy/modal/ml_app.py
 ```
 
-Build pertama ±5–8 menit (scikit-learn + unduh model dari Release). Hasilnya URL
-seperti `https://limvardo1--resumeai-ml-api.us-east.modal.run`.
+Build pertama ±4–8 menit (pasang `onnxruntime` + `tokenizers`, unduh `model.onnx` ±90 MB dan
+tokenizer dari Hugging Face Hub pada revisi pinned, lalu unggah prototipe/metadata lokal). Hasilnya
+URL seperti `https://limvardo1--resumeai-ml-api.us-east.modal.run`.
+
+> Backbone tidak disimpan di git (`services/ml/model/sbert/` diabaikan). Untuk menjalankan layanan
+> di lokal: `cd services/ml` lalu `.venv\Scripts\python.exe -m scripts.download_sbert`.
 
 Uji:
 
 ```
-<url-ml>/livez    -> {"status":"ok"}
-<url-ml>/health   -> {"status":"ok","model_version":"mlp-tfidf-256-v2","classes":24}
+<url-ml>/livez        -> {"status":"ok"}
+<url-ml>/health       -> {"status":"ok","model_version":"sbert-minilm-l6-v2-cosine","classes":24}
+<url-ml>/model-info   -> metadata SBERT + metrik tiga varian (mlp_v2, sbert_zero_shot, sbert_centroid)
 ```
 
 ## 2. Buat secret API
@@ -126,7 +133,8 @@ berubah, ubah env lalu **Redeploy** — bukan sekadar restart.
 | Uji | Cara | Hasil yang diharapkan |
 |---|---|---|
 | ML hidup | `/livez` ML | `{"status":"ok"}` |
-| ML siap | `/health` ML | 24 kelas, versi `mlp-tfidf-256-v2` |
+| ML siap | `/health` ML | 24 kelas, versi `sbert-minilm-l6-v2-cosine` |
+| Metadata model | `/model-info` ML | `selected_variant: centroid`, `temperature: 0.035`, 62 role prototipe |
 | API hidup | `/api/livez` | `{"status":"ok"}` |
 | API + Supabase | `/api/health` | `storage: supabase`, `ml.status: ok` |
 | Web | URL Vercel | halaman unggah tampil |
@@ -137,8 +145,18 @@ berubah, ubah env lalu **Redeploy** — bukan sekadar restart.
 ## 6. Perawatan
 
 - **Cold start**: container berhenti setelah ±5 menit tanpa request
-  (`scaledown_window=300`). Request berikutnya butuh 5–10 detik karena model
-  56 MB dimuat ulang. Sebelum demo, buka `<url-ml>/health` sekali.
+  (`scaledown_window=300`). Request berikutnya butuh beberapa detik karena backbone ONNX 90 MB
+  dan tokenizer dimuat ulang ke memori. Sebelum demo, buka `<url-ml>/health` sekali.
+- **Deploy terlihat sukses tetapi `/health` masih menunjukkan versi lama**: container lama
+  masih melayani request. Hentikan lalu deploy ulang dengan strategi recreate:
+
+  ```
+  modal app stop -y resumeai-ml
+  modal deploy --strategy recreate deploy/modal/ml_app.py
+  ```
+
+  Verifikasi ulang `<url-ml>/health` harus mengembalikan `sbert-minilm-l6-v2-cosine`, lalu
+  `<url-ml>/model-info` harus memuat `selected_variant: centroid` dan 62 prototipe role.
 - **Redeploy ML**: `python -m modal deploy deploy/modal/ml_app.py`
 - **Redeploy API**: `python -m modal deploy deploy/modal/api_app.py`
   (image di-cache, ±20 detik).
@@ -153,7 +171,8 @@ berubah, ubah env lalu **Redeploy** — bukan sekadar restart.
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | `Function failed during startup` | import modul gagal di container | cek `modal app logs`, pastikan path lokal dibungkus `modal.is_local()` |
-| `/health` 500 | model gagal dimuat | pastikan `scikit-learn==1.6.1` dan file model ada |
+| `/health` 500 | model gagal dimuat | cek `modal app logs resumeai-ml`: pastikan `/root/model/sbert/model.onnx`, `tokenizer.json`, `sbert_prototypes.npz`, dan `sbert_meta.json` ada serta `onnxruntime`/`tokenizers` terpasang |
+| Build Modal gagal saat unduh SBERT | akses ke Hugging Face Hub terputus | ulangi `modal deploy`; skrip build memakai URL `resolve/<revisi>` yang pinned |
 | API `storage: local` | secret tidak terbaca | buat ulang secret, deploy ulang API |
 | `502`/timeout saat upload pertama | ML cold start | panggil `/health` ML dulu |
 | Web memanggil URL salah | `API_URL` berubah setelah build | Redeploy Vercel |
@@ -167,7 +186,7 @@ Kalau suatu saat ingin pindah:
 |---|---|
 | Leapcell Hobby | gratis tanpa kartu, tapi serverless dengan kuota 3 GB-jam/bulan; pakai Runtime + Build/Start Command (bukan Dockerfile) |
 | Render | butuh kartu; `render.yaml` sudah dihapus dari repo |
-| VPS / Docker | `docker build -f services/ml/Dockerfile` dan `docker build -f apps/api/Dockerfile` |
+| VPS / Docker | `docker build -f services/ml/Dockerfile` (mengunduh backbone SBERT saat build) dan `docker build -f apps/api/Dockerfile` |
 
 ## 9. Biaya
 

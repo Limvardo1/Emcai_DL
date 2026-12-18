@@ -13,7 +13,7 @@ const FEATURES = [
   },
   {
     title: "Rekomendasi karier",
-    body: "Model MLP memetakan CV ke 24 kategori profesi, lalu dirapikan menjadi keluarga karier dengan persentase kecocokan.",
+    body: "Model Sentence-BERT memetakan CV ke 24 kategori profesi lewat cosine similarity, lalu dirapikan menjadi keluarga karier dengan persentase kecocokan.",
     icon: "M8 7V3m8 4V3M4 11h16M5 21h14a1 1 0 0 0 1-1V7H4v13a1 1 0 0 0 1 1Z",
   },
   {
@@ -32,7 +32,7 @@ const STEPS = [
   {
     step: "02",
     title: "Analisis otomatis",
-    body: "Service ML mengekstrak teks, memvalidasi kualitas input, lalu menjalankan TF-IDF + MLP.",
+    body: "Service ML mengekstrak teks, memvalidasi kualitas input, lalu menghitung embedding Sentence-BERT dan cosine similarity.",
   },
   {
     step: "03",
@@ -218,7 +218,7 @@ export default function LandingPage() {
 
       <footer className="border-t border-slate-200 py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
-          <p>ResumeAI — proyek Deep Learning. Model: TF-IDF + MLPClassifier.</p>
+          <p>ResumeAI — proyek Deep Learning. Model: Sentence-BERT (all-MiniLM-L6-v2) + cosine similarity.</p>
           <p>Next.js · Express · FastAPI · Supabase</p>
         </div>
       </footer>

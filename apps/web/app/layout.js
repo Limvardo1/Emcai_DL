@@ -10,7 +10,7 @@ const inter = Inter({
 export const metadata = {
   title: 'ResumeAI — Analisis CV & Rekomendasi Karier',
   description:
-    'Platform analisis CV berbasis TF-IDF + MLP: skor CV, deteksi kekurangan, dan rekomendasi karier.',
+    'Platform analisis CV berbasis Sentence-BERT (all-MiniLM-L6-v2) + cosine similarity: skor CV, deteksi kekurangan, dan rekomendasi karier.',
 };
 
 export default function RootLayout({ children }) {

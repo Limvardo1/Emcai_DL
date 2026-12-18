@@ -15,6 +15,10 @@ __pycache__/
 # berkas model (biner besar, dilatih ulang lewat notebook)
 *.pkl
 
+# bobot backbone SBERT (diunduh lewat scripts/download_sbert.py / saat build)
+services/ml/model/sbert/
+*.onnx
+
 # data lokal (mode demo)
 apps/api/data/
 

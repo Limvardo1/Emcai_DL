@@ -1,0 +1,170 @@
+{
+  "verified_at_utc": "2026-12-18T15:34:07.779116+00:00",
+  "ml_url": "https://limvardo1--resumeai-ml-api.us-east.modal.run",
+  "api_url": "https://limvardo1--resumeai-api-server.us-east.modal.run",
+  "cold_start_health_ms_observed": 7431,
+  "livez": {
+    "status_code": 200,
+    "latency_ms": 877.7,
+    "body": {
+      "status": "ok"
+    }
+  },
+  "health": {
+    "status_code": 200,
+    "latency_ms": 277.7,
+    "body": {
+      "status": "ok",
+      "model_version": "sbert-minilm-l6-v2-cosine",
+      "classes": 24
+    }
+  },
+  "model_info": {
+    "status_code": 200,
+    "latency_ms": 278.4,
+    "model_version": "sbert-minilm-l6-v2-cosine",
+    "algorithm": "Sentence-BERT (all-MiniLM-L6-v2) + Cosine Similarity",
+    "backbone": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_dim": 384,
+    "parameters": 22713216,
+    "selected_variant": "centroid",
+    "temperature": 0.035,
+    "role_prototypes": 62,
+    "n_classes": 24,
+    "metrics": {
+      "accuracy": 0.682092555331992,
+      "top3_accuracy": 0.8450704225352113,
+      "precision_macro": 0.6504131765700405,
+      "recall_macro": 0.6418382991771626,
+      "f1_macro": 0.6326797535691753,
+      "f1_weighted": 0.6738132488554095,
+      "ece_10bin": 0.062490994931466634,
+      "mean_confidence": 0.67704838514328
+    },
+    "variants": [
+      "mlp_v2",
+      "sbert_zero_shot",
+      "sbert_centroid"
+    ]
+  },
+  "analyze_text": {
+    "Software Engineer": {
+      "status_code": 200,
+      "latency_ms": 370.5,
+      "role": "Full Stack Developer",
+      "family_label": "Software & IT",
+      "category": "INFORMATION-TECHNOLOGY",
+      "confidence": 0.3766,
+      "overall_score": 79,
+      "jobs": [
+        "Full Stack Developer",
+        "Software Engineer",
+        "Backend Developer"
+      ],
+      "rank1_equals_predicted_role": true,
+      "model_version": "sbert-minilm-l6-v2-cosine"
+    },
+    "Accountant": {
+      "status_code": 200,
+      "latency_ms": 368.3,
+      "role": "Accountant",
+      "family_label": "Accounting & Finance",
+      "category": "ACCOUNTANT",
+      "confidence": 0.8512,
+      "overall_score": 93,
+      "jobs": [
+        "Accountant",
+        "Tax Accountant",
+        "Payroll Specialist"
+      ],
+      "rank1_equals_predicted_role": true,
+      "model_version": "sbert-minilm-l6-v2-cosine"
+    },
+    "Chef": {
+      "status_code": 200,
+      "latency_ms": 356.3,
+      "role": "Chef",
+      "family_label": "Culinary & Hospitality",
+      "category": "CHEF",
+      "confidence": 0.9996,
+      "overall_score": 97,
+      "jobs": [
+        "Chef",
+        "Restaurant Supervisor",
+        "Contact Center Team Lead"
+      ],
+      "rank1_equals_predicted_role": true,
+      "model_version": "sbert-minilm-l6-v2-cosine"
+    },
+    "Data Analyst": {
+      "status_code": 200,
+      "latency_ms": 359.7,
+      "role": "Data Analyst",
+      "family_label": "Software & IT",
+      "category": "SALES",
+      "confidence": 0.2247,
+      "overall_score": 74,
+      "jobs": [
+        "Data Analyst",
+        "Data Scientist",
+        "Sales Executive"
+      ],
+      "rank1_equals_predicted_role": true,
+      "model_version": "sbert-minilm-l6-v2-cosine"
+    }
+  },
+  "analyze_docx": {
+    "file": "cv_data_analyst.docx",
+    "status_code": 200,
+    "latency_ms": 591.2,
+    "role": "Data Analyst",
+    "family_label": "Software & IT",
+    "category": "SALES",
+    "confidence": 0.2247,
+    "overall_score": 74,
+    "jobs": [
+      "Data Analyst",
+      "Data Scientist",
+      "Sales Executive"
+    ],
+    "model_version": "sbert-minilm-l6-v2-cosine"
+  },
+  "short_text_gate": {
+    "status_code": 422,
+    "valid": false,
+    "reasons": [
+      "Teks CV hampir kosong. Kemungkinan PDF ini hasil scan atau berisi gambar. Mohon unggah PDF/DOCX berbasis teks."
+    ]
+  },
+  "api_livez": {
+    "status_code": 200,
+    "latency_ms": 1189.5,
+    "body": {
+      "status": "ok"
+    }
+  },
+  "api_health": {
+    "status_code": 200,
+    "latency_ms": 684.0,
+    "body": {
+      "status": "ok",
+      "storage": "supabase",
+      "demo_mode": false,
+      "max_file_mb": 5,
+      "ml": {
+        "status": "ok",
+        "model_version": "sbert-minilm-l6-v2-cosine",
+        "classes": 24
+      }
+    }
+  },
+  "api_model": {
+    "status_code": 200,
+    "latency_ms": 476.9,
+    "model_version": "sbert-minilm-l6-v2-cosine",
+    "selected_variant": "centroid",
+    "temperature": 0.035,
+    "has_metrics": true,
+    "has_metrics_by_variant": true
+  }
+}
